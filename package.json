@@ -1,0 +1,18 @@
+{
+  "name": "physioai",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "setup:model": "node scripts/setup-model.mjs",
+    "dev": "npm run dev -w @physioai/web",
+    "build": "npm run build -w @physioai/web",
+    "test": "npm test -w @physioai/biomechanics && npm test -w @physioai/api",
+    "dev:api": "npm run build -w @physioai/api && npm run start -w @physioai/api",
+    "db:generate": "prisma generate --schema packages/database/prisma/schema.prisma",
+    "db:migrate": "prisma migrate dev --schema packages/database/prisma/schema.prisma",
+    "db:validate": "prisma validate --schema packages/database/prisma/schema.prisma"
+  }
+}

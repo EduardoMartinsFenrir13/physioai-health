@@ -1,0 +1,20 @@
+:root { --bg:#0B1120; --card:#111A2E; --line:#1e2a44; --blue:#2563EB; --cyan:#06B6D4; --teal:#14B8A6; --muted:#64748B; --text:#F1F5F9; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font-family: Inter, system-ui, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
+.top { display:flex; gap:12px; align-items:center; border-bottom:1px solid var(--line); padding-bottom:10px; } .top b { font-size:18px; color:var(--cyan); }
+.sub { color:var(--muted); font-size:12px; letter-spacing:.06em; text-transform:uppercase; } .live { margin-left:auto; color:#f87171; font-size:12px; font-weight:600; }
+.warn { background:#3b2a05; border:1px solid #b7791f; padding:10px 12px; border-radius:8px; font-size:13px; }
+.split { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+.stage { position:relative; background:#000; border:1px solid var(--line); border-radius:12px; overflow:hidden; aspect-ratio:4/3; }
+.stage video, .stage canvas { position:absolute; inset:0; width:100%; height:100%; transform:scaleX(-1); }
+.idle { position:absolute; inset:0; display:grid; place-items:center; color:var(--muted); }
+.panel, .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+.hero { font-size:72px; line-height:1; font-weight:700; color:var(--cyan); margin:6px 0; }
+.chip { display:inline-block; font-size:13px; border:1px solid var(--teal); color:var(--teal); border-radius:8px; padding:4px 10px; margin-bottom:6px; }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .stat { border-top:1px solid var(--line); padding-top:8px; }
+.big { font-size:24px; font-weight:600; } .lbl { font-size:11px; color:var(--muted); letter-spacing:.06em; }
+button, select { background:var(--blue); color:#fff; border:0; border-radius:8px; padding:10px 14px; font-size:14px; cursor:pointer; }
+button.alt { background:#1e293b; } button:disabled { opacity:.4; cursor:not-allowed; }
+input { background:#0B1120; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px; font-size:14px; min-width:0; }

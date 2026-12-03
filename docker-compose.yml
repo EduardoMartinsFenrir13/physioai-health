@@ -1,0 +1,8 @@
+# PostgreSQL local para desenvolvimento (dados sintéticos apenas). Não use estas credenciais fora do seu computador.
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: physioai, POSTGRES_PASSWORD: physioai_dev, POSTGRES_DB: physioai }
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+volumes: { pgdata: {} }

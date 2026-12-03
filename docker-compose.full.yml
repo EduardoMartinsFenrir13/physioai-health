@@ -1,0 +1,21 @@
+# Sobe banco + API + site no SEU computador para testar o conjunto (dados sintéticos). NÃO é configuração de produção.
+# Uso: defina JWT_SECRET (32+ caracteres) e rode:  docker compose -f docker-compose.full.yml up --build
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: physioai, POSTGRES_PASSWORD: physioai_dev, POSTGRES_DB: physioai }
+    volumes: ["pgdata_full:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U physioai"], interval: 5s, retries: 10 }
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgresql://physioai:physioai_dev@db:5432/physioai
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET com 32+ caracteres}
+      WEB_ORIGIN: http://localhost:3000
+    command: ["sh", "-c", "npx prisma migrate deploy --schema packages/database/prisma/schema.prisma && node apps/api/dist/main.js"]
+    ports: ["3001:3001"]
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile, args: { NEXT_PUBLIC_API_URL: "http://localhost:3001" } }
+    ports: ["3000:3000"]
+volumes: { pgdata_full: {} }

@@ -1,0 +1,168 @@
+// PhysioAI MVP: modelo de dados (rascunho para revisão). Sem frames, landmarks nem vídeo.
+// Cada região (BR/US) roda sua própria instância deste banco; não há replicação entre elas.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Region { BR US }
+enum Role { ORG_ADMIN PHYSIO PATIENT RESEARCHER }
+enum ReviewStatus { PENDING REVIEWED REJECTED }
+enum ConsentPurpose { CARE_FOLLOWUP DATA_EXPORT RESEARCH }
+
+model Organization {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  region    Region   // deve coincidir com a região da instância (checado na aplicação)
+  createdAt DateTime @default(now())
+  members   Membership[]
+  patients  Patient[]
+  exercises Exercise[]
+  sessions  MotionSession[]
+  consents  Consent[]
+  reviews   ClinicalReview[]
+  audits    AuditLog[]
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  mfaEnabled   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  memberships  Membership[]
+}
+
+model Membership {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String   @db.Uuid
+  role           Role
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  user           User         @relation(fields: [userId], references: [id])
+  sessions       MotionSession[]
+  reviews        ClinicalReview[]
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model Patient {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  pseudonymCode  String   // identificação usada nos registros de movimento
+  createdAt      DateTime @default(now())
+  archivedAt     DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  identity       PatientIdentity?
+  consents       Consent[]
+  sessions       MotionSession[]
+
+  @@unique([organizationId, pseudonymCode])
+}
+
+// Identidade separada e cifrada na aplicação (chave KMS por região).
+model PatientIdentity {
+  patientId    String @id @db.Uuid
+  fullNameEnc  Bytes
+  birthDateEnc Bytes?
+  patient      Patient @relation(fields: [patientId], references: [id])
+}
+
+model Consent {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @db.Uuid
+  patientId      String         @db.Uuid
+  purpose        ConsentPurpose
+  textVersion    String
+  grantedAt      DateTime       @default(now())
+  revokedAt      DateTime?
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  patient        Patient        @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+}
+
+model Exercise {
+  id              String  @id @default(uuid()) @db.Uuid
+  organizationId  String  @db.Uuid
+  namePt          String
+  nameEn          String?
+  movementKey     String  // ex.: elbow_flexion_extension
+  trackingEnabled Boolean @default(false)
+  version         Int     @default(1)
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  sessions        MotionSession[]
+
+  @@index([organizationId])
+}
+
+// Tabela global (não por organização): versões de algoritmo e de modelo de pose.
+model AlgorithmVersion {
+  id           String   @id @default(uuid()) @db.Uuid
+  semver       String   @unique
+  poseModel    String
+  modelLicense String?
+  createdAt    DateTime @default(now())
+  sessions     MotionSession[]
+}
+
+model MotionSession {
+  id                 String   @id @default(uuid()) @db.Uuid
+  organizationId     String   @db.Uuid
+  patientId          String   @db.Uuid
+  exerciseId         String?  @db.Uuid
+  conductedById      String   @db.Uuid
+  algorithmVersionId String   @db.Uuid
+  configJson         Json     // limiares e parâmetros usados
+  captureConditions  Json?
+  startedAt          DateTime
+  endedAt            DateTime?
+  repetitions        Int      @default(0)
+  minAngleDeg        Float?
+  maxAngleDeg        Float?
+  meanConfidence     Float?
+  trackingLossCount  Int      @default(0)
+  seriesJson         Json?    // série decimada e opcional; nunca frames ou landmarks
+  reviewStatus       ReviewStatus @default(PENDING)
+  organization       Organization     @relation(fields: [organizationId], references: [id])
+  patient            Patient          @relation(fields: [patientId], references: [id])
+  exercise           Exercise?        @relation(fields: [exerciseId], references: [id])
+  conductedBy        Membership       @relation(fields: [conductedById], references: [id])
+  algorithmVersion   AlgorithmVersion @relation(fields: [algorithmVersionId], references: [id])
+  reviews            ClinicalReview[]
+
+  @@index([organizationId, patientId, startedAt])
+}
+
+model ClinicalReview {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  sessionId      String       @db.Uuid
+  reviewerId     String       @db.Uuid
+  status         ReviewStatus
+  note           String?
+  reviewedAt     DateTime     @default(now())
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  session        MotionSession @relation(fields: [sessionId], references: [id])
+  reviewer       Membership    @relation(fields: [reviewerId], references: [id])
+
+  @@index([sessionId])
+}
+
+model AuditLog {
+  id             BigInt   @id @default(autoincrement())
+  organizationId String?  @db.Uuid
+  actorId        String?  @db.Uuid
+  action         String
+  entity         String
+  entityId       String?
+  at             DateTime @default(now())
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, at])
+}
